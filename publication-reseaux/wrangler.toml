@@ -1,0 +1,21 @@
+name = "publication-reseaux"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[triggers]
+crons = ["*/5 * * * *", "*/10 6-7 * * MON"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "publication-reseaux"
+database_id = "A_REMPLIR"
+
+[[r2_buckets]]
+binding = "MEDIAS"
+bucket_name = "publication-reseaux-medias"
+jurisdiction = "eu"
+
+[vars]
+ADRESSE_PUBLIQUE = "A_REMPLIR"
