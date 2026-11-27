@@ -1,5 +1,7 @@
 # Kit réseaux sociaux et référencement avec Claude
 
+[![tests](https://github.com/clemcube/kit-reseaux-sociaux-ia/actions/workflows/tests.yml/badge.svg)](https://github.com/clemcube/kit-reseaux-sociaux-ia/actions/workflows/tests.yml)
+
 Vous lancez votre activité et vous voulez deux choses : publier régulièrement sur Instagram, Facebook et LinkedIn sans y passer vos soirées, et qu'on vous trouve sur Google et dans les réponses des IA (ChatGPT, Perplexity, Gemini). Ce kit rassemble la méthode qu'on utilise pour ça avec Claude, rendue générique : à vous de la remplir avec votre marque.
 
 ## Ce qu'il contient
