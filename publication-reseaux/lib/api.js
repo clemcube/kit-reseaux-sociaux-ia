@@ -55,7 +55,7 @@ const verifierLegende = (reseau, type, legende) => {
   if (reseau !== 'instagram') return;
   if (type === 'story' && legende.trim()) throw new Refus('Instagram ne publie pas de légende sur une story : laissez la légende vide.');
   if ([...legende].length > 2200) throw new Refus('La légende dépasse 2 200 caractères (limite Instagram).');
-  if ((legende.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 30) throw new Refus('Plus de 30 hashtags : Instagram refuse la légende.');
+  if ((legende.match(/#[\p{L}\p{N}_]+/gu) ?? []).length > 5) throw new Refus('Plus de 5 hashtags : limite annoncée par Instagram le 18/12/2025 (source de seconde main, à revérifier sur la doc Meta).');
   if ((legende.match(/@[\w.]+/g) ?? []).length > 20) throw new Refus('Plus de 20 mentions : Instagram refuse la légende.');
 };
 

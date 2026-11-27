@@ -8,7 +8,7 @@ import unittest
 
 ICI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
-from controle_reseau import ErreurMarque, controler, lire_mots_interdits  # noqa: E402
+from controle_reseau import ErreurMarque, avertissements, controler, lire_mots_interdits, lire_reglages  # noqa: E402
 
 CORPS_PERSO = (
     "Votre page Facebook est peut-être encore au nom d'un salarié parti. "
@@ -30,10 +30,16 @@ exemple | ligne en commentaire, ignorée
 * garanti | aucune promesse de résultat
 concurrent-x | ne jamais citer ce concurrent
 
+## Réglages du contrôle
+
+- longueur-linkedin-perso | 600-900
+
 ## Comptes
 
 prix | cette ligne est hors de la section
 """
+
+REGLAGES = {"longueur-linkedin-perso": (600, 900)}
 
 
 def raisons(texte, reseau, regles=()):
@@ -71,11 +77,9 @@ class Reseau(unittest.TestCase):
     def test_facebook_lien_dans_le_texte(self):
         self.assertIn("commentaire", raisons("Voir www.monsite.fr/restaurants", "facebook"))
 
-    def test_linkedin_perso_trop_court(self):
-        self.assertIn("600", raisons("Un post de trois lignes.", "linkedin-perso"))
-
-    def test_linkedin_perso_trop_long(self):
-        self.assertIn("900", raisons(CORPS_PERSO * 2, "linkedin-perso"))
+    def test_linkedin_perso_longueur_jamais_bloquante(self):
+        self.assertEqual(controler("Un post de trois lignes.", "linkedin-perso", []), [])
+        self.assertEqual(controler(CORPS_PERSO * 2, "linkedin-perso", []), [])
 
     def test_linkedin_perso_dans_la_norme_passe(self):
         self.assertEqual(controler(CORPS_PERSO[:800], "linkedin-perso", []), [])
@@ -113,6 +117,27 @@ class Reseau(unittest.TestCase):
         self.assertIn("hashtag", raisons("Texte. #a #b #c #d", "linkedin-page"))
 
 
+class Avertissements(unittest.TestCase):
+    def test_linkedin_perso_trop_court_averti(self):
+        textes = " | ".join(raison for _, _, raison in avertissements("Un post de trois lignes.", "linkedin-perso", REGLAGES))
+        self.assertIn("600 à 900", textes)
+
+    def test_linkedin_perso_trop_long_averti(self):
+        self.assertTrue(avertissements(CORPS_PERSO * 2, "linkedin-perso", REGLAGES))
+
+    def test_linkedin_perso_dans_la_fourchette(self):
+        self.assertEqual(avertissements(CORPS_PERSO[:800], "linkedin-perso", REGLAGES), [])
+
+    def test_fourchette_reglable(self):
+        self.assertEqual(avertissements(CORPS_PERSO * 2, "linkedin-perso", {"longueur-linkedin-perso": (600, 2000)}), [])
+
+    def test_sans_reglage_aucun_avertissement(self):
+        self.assertEqual(avertissements("Court.", "linkedin-perso", {}), [])
+
+    def test_autres_reseaux_sans_avertissement_de_longueur(self):
+        self.assertEqual(avertissements("Court.", "linkedin-page", REGLAGES), [])
+
+
 class StyleCommun(unittest.TestCase):
     def test_tiret_cadratin_et_demi_cadratin_partout(self):
         for tiret in (chr(0x2014), chr(0x2013)):
@@ -124,7 +149,8 @@ class StyleCommun(unittest.TestCase):
         self.assertEqual(controler("Un porte-monnaie, un après-midi.", "facebook", []), [])
 
     def test_mots_valises(self):
-        for mot in ("levier", "Crucial", "véritable", "au cœur de", "incontournable"):
+        for mot in ("levier", "Crucial", "véritable", "au cœur de", "incontournable",
+                    "leviers cruciaux", "cruciale", "cruciales", "véritables", "incontournables", "au cœur des", "au cœur du"):
             with self.subTest(mot=mot):
                 self.assertIn("mot-valise", raisons(f"Un {mot} pour votre salle.", "facebook"))
 
@@ -193,11 +219,30 @@ class Marque(unittest.TestCase):
         self.assertEqual(lire_mots_interdits(fiche)[0][1], "pas de promo")
         self.assertEqual(len(lire_mots_interdits(fiche)), 1)
 
+    def test_reglages_lus(self):
+        self.assertEqual(lire_reglages(fiche_temporaire(FICHE)), REGLAGES)
+
+    def test_reglage_aucune_desactive(self):
+        fiche = fiche_temporaire("## Réglages du contrôle\n\nlongueur-linkedin-perso | aucune\n")
+        self.assertEqual(lire_reglages(fiche), {})
+
+    def test_reglage_inconnu_refuse(self):
+        fiche = fiche_temporaire("## Réglages du contrôle\n\nlongeur-linkedin | 600-900\n")
+        with self.assertRaisesRegex(ErreurMarque, "ligne 3.*longueur-linkedin-perso"):
+            lire_reglages(fiche)
+
+    def test_reglage_illisible_refuse(self):
+        fiche = fiche_temporaire("## Réglages du contrôle\n\nlongueur-linkedin-perso | 900-600\n")
+        with self.assertRaisesRegex(ErreurMarque, "ligne 3"):
+            lire_reglages(fiche)
+
     def test_fiche_sans_section(self):
         self.assertEqual(lire_mots_interdits(fiche_temporaire("# Ma marque\n\n## Voix\n")), [])
 
     def test_le_modele_livre_avec_le_skill_se_lit(self):
-        lire_mots_interdits(ICI.parent / "marques" / "ma-marque.md")
+        modele = ICI.parent / "marques" / "ma-marque.md"
+        lire_mots_interdits(modele)
+        self.assertEqual(lire_reglages(modele), REGLAGES)
 
 
 class LigneDeCommande(unittest.TestCase):
@@ -230,6 +275,13 @@ class LigneDeCommande(unittest.TestCase):
         sortie = self.lancer("facebook", str(fiche), entree="x")
         self.assertEqual(sortie.returncode, 2)
         self.assertIn("motif | raison", sortie.stderr)
+
+    def test_avertissement_sans_effet_sur_le_code_de_sortie(self):
+        fiche = fiche_temporaire(FICHE)
+        sortie = self.lancer("linkedin-perso", str(fiche), entree="Un post de trois lignes.")
+        self.assertEqual(sortie.returncode, 0)
+        self.assertIn("avertissement", sortie.stdout)
+        self.assertIn("600 à 900", sortie.stdout)
 
     def test_fiche_sans_section_previent(self):
         fiche = fiche_temporaire("# Ma marque\n")

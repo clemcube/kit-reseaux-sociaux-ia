@@ -10,9 +10,12 @@ export class ErreurMeta extends Error {
   }
 }
 
+const CODES_PASSAGERS = new Set([1, 2, 341, -1, -2]);
+const effetIncertain = (r, erreur) => r.status >= 500 || erreur.is_transient === true || CODES_PASSAGERS.has(erreur.code);
+
 const lire = async (r) => {
   const donnees = await r.json().catch(() => ({}));
-  if (donnees.error) throw new ErreurMeta(donnees.error.message, donnees.error.code, true);
+  if (donnees.error) throw new ErreurMeta(donnees.error.message, donnees.error.code, !effetIncertain(r, donnees.error));
   if (!r.ok) throw new ErreurMeta(`réponse HTTP ${r.status} sans explication de Meta`);
   return donnees;
 };

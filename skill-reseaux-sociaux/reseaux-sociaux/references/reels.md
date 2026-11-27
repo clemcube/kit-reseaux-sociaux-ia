@@ -50,6 +50,8 @@ Dans l'heure qui suit : répondre à chaque commentaire, partager en story avec 
 
 ## 6. Juger à 72 h, puis décider de la pub
 
+Les seuils ci-dessous sont des repères de départ, pas des chiffres publiés par Instagram : les ajuster dans le fichier d'apprentissages après quelques bilans.
+
 - Succès : 5 fois la médiane ou plus, au moins 3 partages, une durée moyenne de visionnage au-dessus de la moitié du reel.
 - Échec sous 2 fois la médiane : revoir la première seconde, garder le sujet. Essai possible : la même vidéo avec une autre première phrase.
 - **Pub seulement après l'essai gratuit** : laisser tourner 48 à 72 h sans payer, lire la rétention, puis mettre de l'argent sur le reel qui retient, ciblé sur le métier et la zone. Budget annoncé et validé par l'humain avant tout paiement.

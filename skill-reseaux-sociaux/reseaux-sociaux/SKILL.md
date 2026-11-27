@@ -45,8 +45,8 @@ Terminé quand la marque, le ou les réseaux et le lecteur final sont nommés, e
    ```
    python3 ~/.claude/skills/reseaux-sociaux/scripts/controle_reseau.py <reseau> <marque> fichier.txt
    ```
-   Réseaux : `instagram`, `facebook`, `linkedin-perso`, `linkedin-page`. Marque : le nom de sa fiche (`ma-marque`). Le contrôleur vérifie les règles du réseau, le style commun et les mots interdits de la fiche. Vidéo, lancement ou offre : test du spectateur naïf, protocole de `references/roles.md`. Terminé quand chaque code de sortie vaut 0 ou que chaque signalement est justifié par écrit dans la fiche. Le contrôleur repère des motifs : il ne juge ni le fond, ni les images, ni les sources.
-6. **Présenter.** Montrer à l'humain chaque version entière dans un bloc de code, le chemin du média, le créneau proposé avec son jour vérifié par une commande, jamais de tête (`python3 -c "import datetime as d; print('lundi mardi mercredi jeudi vendredi samedi dimanche'.split()[d.date(2026, 12, 1).weekday()])"`, date à changer), chaque phrase en « je » à confirmer, chaque chiffre avec sa source, chaque libellé d'interface cité avec la page qui le prouve. Statut « à valider ».
+   Réseaux : `instagram`, `facebook`, `linkedin-perso`, `linkedin-page`. Marque : le nom de sa fiche (`ma-marque`). Sous Windows, `py` au lieu de `python3`. Le contrôleur vérifie les règles du réseau, le style commun et les mots interdits de la fiche ; il affiche aussi des avertissements, qui ne bloquent pas (longueur d'un post LinkedIn perso, réglée dans la section « Réglages du contrôle » de la fiche). Vidéo, lancement ou offre : test du spectateur naïf, protocole de `references/roles.md`. Terminé quand chaque code de sortie vaut 0 ou que chaque signalement est justifié par écrit dans la fiche. Le contrôleur repère des motifs : il ne juge ni le fond, ni les images, ni les sources.
+6. **Présenter.** Montrer à l'humain chaque version entière dans un bloc de code, le chemin du média, le créneau proposé avec son jour vérifié par une commande, jamais de tête (`python3 -c "import datetime as d; print('lundi mardi mercredi jeudi vendredi samedi dimanche'.split()[d.date(2026, 12, 1).weekday()])"`, date à changer ; sous Windows, `py -c` au lieu de `python3 -c`), chaque phrase en « je » à confirmer, chaque chiffre avec sa source, chaque libellé d'interface cité avec la page qui le prouve. Statut « à valider ».
 
 ## Règles d'or
 
@@ -54,7 +54,7 @@ Terminé quand la marque, le ou les réseaux et le lecteur final sont nommés, e
 2. **Programmer au créneau** de la fiche marque. L'heure où la séance de travail finit n'est jamais l'heure de parution.
 3. **Phrase en « je » confirmée par l'humain.** Un fichier trouvé sur le disque n'est pas un fait vécu. Un chiffre vient d'une source primaire lue, avec sa date. Sans source, le texte dit moins (« parfois » plutôt que « souvent »).
 4. **Claude rédige, l'humain envoie** les commentaires, les messages et les réactions. Claude n'ouvre jamais une messagerie privée.
-5. **Meta : cinq vidéos par séance au plus.** Un envoi figé à 0 % sans message ressemble à la limite anti-spam : arrêter la séance, réessayer le lendemain.
+5. **LinkedIn se programme par l'humain**, dans LinkedIn : Claude prépare le texte et le premier commentaire, il ne pilote jamais l'interface de LinkedIn, dont le contrat interdit l'automatisation (`references/reseaux-2026.md`).
 6. **Vidéo, image ou voix générée par IA** : mention en fin de légende et étiquette IA de la plateforme (procédure dans `references/programmation.md`).
 7. **Comptes au nom de l'entreprise ou du fondateur.** Les pages notées « à ne jamais toucher » dans la fiche marque restent intouchées.
 8. **Outil ou service payant** (planificateur, API de données, générateur d'images ou de voix) : demander avant, prix écrit.

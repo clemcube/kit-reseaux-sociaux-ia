@@ -29,7 +29,7 @@ const reglage = (nom) => {
   try {
     return readFileSync(chemin, 'utf8').trim();
   } catch {
-    return arreter(`Fichier ${chemin} introuvable : lancez d'abord node scripts/deployer.mjs (LISEZ-MOI, étape 2).`);
+    return arreter(`Fichier ${chemin} introuvable : lancez d'abord node scripts/deployer.mjs (README, étape 2).`);
   }
 };
 

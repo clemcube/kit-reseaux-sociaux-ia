@@ -88,9 +88,11 @@ test('médias contrôlés : nombre, format attendu par le réseau, existence', a
   await programmer(env, { type: 'carrousel', medias: [jpeg, video, jpeg] });
 });
 
-test('légende Instagram : 2 200 caractères, 30 hashtags et 20 mentions au plus', async () => {
+test('légende Instagram : 2 200 caractères, 5 hashtags et 20 mentions au plus', async () => {
+  const hashtags = (nombre) => Array.from({ length: nombre }, (_, i) => `#mot${i}`).join(' ');
   await assert.rejects(programmer(env, { legende: 'a'.repeat(2201) }), /400.*2 200/);
-  await assert.rejects(programmer(env, { legende: Array.from({ length: 31 }, (_, i) => `#mot${i}`).join(' ') }), /400.*hashtags/);
+  await assert.rejects(programmer(env, { legende: hashtags(6) }), /400.*5 hashtags/);
+  await programmer(env, { legende: hashtags(5) });
   await assert.rejects(programmer(env, { legende: Array.from({ length: 21 }, (_, i) => `@compte${i}`).join(' ') }), /400.*mentions/);
   await programmer(env, { reseau: 'facebook', type: 'video', legende: 'a'.repeat(3000) });
 });

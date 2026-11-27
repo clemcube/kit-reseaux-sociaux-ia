@@ -59,6 +59,17 @@ Exemples à recopier hors de ce commentaire s'ils vous conviennent :
 - nom-du-concurrent | ne jamais nommer un concurrent dans un post
 -->
 
+## Réglages du contrôle
+
+<!--
+`longueur-linkedin-perso | 600-900` : le contrôleur affiche un avertissement (sans bloquer) quand un
+post LinkedIn perso sort de cette fourchette de caractères. C'est une préférence de lisibilité, une
+idée par post, pas une règle de LinkedIn : changez la fourchette, ou écrivez `aucune` pour ne plus
+être averti.
+-->
+
+- longueur-linkedin-perso | 600-900
+
 ## Comptes
 
 | Réseau | Compte | Qui a les accès | Piège connu |

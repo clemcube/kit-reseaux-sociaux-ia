@@ -50,15 +50,74 @@ test('délai dépassé sur /photos alors que Meta a publié : pas de second envo
   assert.equal(messages(/échec.*page Facebook/).length, 1);
 });
 
-test('refus net de Meta sur /photos : le nouvel envoi est permis', async () => {
-  reseau.pannes.photos = 1;
-  const post = await programmer(env, { reseau: 'facebook', type: 'photo' });
+const ERREURS_PASSAGERES = [
+  ['code 1, erreur inconnue', { code: 1 }],
+  ['code 2, service indisponible', { code: 2 }],
+  ['code 341, limite ou panne', { code: 341 }],
+  ['code -1, erreur serveur Instagram', { code: -1 }],
+  ['code -2, délai Instagram', { code: -2 }],
+  ['is_transient', { code: 4, is_transient: true }],
+  ['réponse HTTP 500', { code: 100, statut: 500 }],
+];
+
+for (const [nom, erreur] of ERREURS_PASSAGERES) {
+  test(`erreur passagère de Meta (${nom}) sur /photos alors que Meta a publié : pas de second envoi, échec et alerte « vérifier la page »`, async () => {
+    reseau.erreursSimulees.push({ etape: 'photos', apresEffet: true, ...erreur });
+    const post = await programmer(env, { reseau: 'facebook', type: 'photo' });
+    await passerPublications(env, apres(post, 1));
+    assert.ok(ligne(env, post.id).envoi_tente_le);
+    await passerPublications(env, apres(post, 6));
+    assert.equal(appelsGraph(reseau, `POST ${PAGE}/photos`).length, 1);
+    assert.equal(ligne(env, post.id).statut, 'echec');
+    assert.match(ligne(env, post.id).erreur, /[Vv]érifie[rz]? la page Facebook/);
+    assert.equal(messages(/échec.*page Facebook/).length, 1);
+  });
+}
+
+test('erreur passagère de Meta sur /videos alors que Meta a publié : pas de second envoi', async () => {
+  reseau.erreursSimulees.push({ etape: 'videos', apresEffet: true, code: 2, is_transient: true, statut: 500 });
+  const post = await programmer(env, { reseau: 'facebook', type: 'video' });
   await passerPublications(env, apres(post, 1));
-  assert.equal(ligne(env, post.id).envoi_tente_le, null);
   await passerPublications(env, apres(post, 6));
-  assert.equal(appelsGraph(reseau, `POST ${PAGE}/photos`).length, 2);
+  assert.equal(appelsGraph(reseau, `POST ${PAGE}/videos`).length, 1);
+  assert.equal(ligne(env, post.id).statut, 'echec');
+});
+
+test('erreur passagère de Meta sur la fin d\'un reel Facebook déjà publié : pas de seconde fin', async () => {
+  reseau.erreursSimulees.push({ etape: 'finish', apresEffet: true, code: 2, is_transient: true });
+  const post = await programmer(env, { reseau: 'facebook', type: 'reel' });
+  await passerPublications(env, apres(post, 1));
+  await passerPublications(env, apres(post, 6));
+  assert.equal(appelsGraph(reseau, `POST ${PAGE}/video_reels`).filter((a) => a.params.upload_phase === 'finish').length, 1);
   assert.equal(ligne(env, post.id).statut, 'publie');
 });
+
+for (const [nom, erreur] of [['code 2', { code: 2 }], ['code -1', { code: -1 }], ['is_transient', { code: 4, is_transient: true }]]) {
+  test(`erreur passagère de Meta (${nom}) sur media_publish alors que Meta a publié : pas de seconde publication, id et permalien retrouvés`, async () => {
+    reseau.erreursSimulees.push({ etape: 'media_publish', apresEffet: true, ...erreur });
+    const post = await programmer(env, { type: 'image' });
+    await passerPublications(env, apres(post, 1));
+    assert.equal(ligne(env, post.id).statut, 'en_cours');
+    await passerPublications(env, apres(post, 6));
+    assert.equal(appelsGraph(reseau, `POST ${IG}/media_publish`).length, 1);
+    const fin = ligne(env, post.id);
+    assert.equal(fin.statut, 'publie');
+    assert.equal(fin.id_publie, reseau.publies[0].id);
+    assert.equal(fin.permalien, reseau.publies[0].permalink);
+  });
+}
+
+for (const [nom, erreur] of [['code 100, paramètre invalide', { code: 100 }], ['code 4, trop d\'appels', { code: 4 }]]) {
+  test(`refus net de Meta (${nom}) sur /photos : le nouvel envoi est permis`, async () => {
+    reseau.erreursSimulees.push({ etape: 'photos', ...erreur });
+    const post = await programmer(env, { reseau: 'facebook', type: 'photo' });
+    await passerPublications(env, apres(post, 1));
+    assert.equal(ligne(env, post.id).envoi_tente_le, null);
+    await passerPublications(env, apres(post, 6));
+    assert.equal(appelsGraph(reseau, `POST ${PAGE}/photos`).length, 2);
+    assert.equal(ligne(env, post.id).statut, 'publie');
+  });
+}
 
 test('délai dépassé sur /videos : pas de second envoi', async () => {
   reseau.delaisDepasses.videos = 1;

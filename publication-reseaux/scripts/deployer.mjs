@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -10,12 +10,13 @@ const AIDE = `Usage : node scripts/deployer.mjs
 
 Met en ligne le service sur le compte Cloudflare connecté dans ~/.config/publication-reseaux-wrangler :
   1. crée la base D1 et le stockage R2 en juridiction UE s'ils n'existent pas ;
-  2. écrit leurs identifiants et l'adresse du service dans wrangler.toml, applique schema.sql ;
+  2. écrit leurs identifiants et l'adresse du service dans wrangler.local.toml (copie de wrangler.toml, ignorée par git), applique schema.sql ;
   3. déploie le Worker et ses deux crons, envoie les secrets ;
   4. enregistre les comptes de ${join(dossierConfig, 'comptes.json')}.
 
 Réglages lus dans ${join(dossierConfig, 'reglages.json')} : META_JETON (obligatoire),
-TELEGRAM_JETON et TELEGRAM_CHAT (obligatoires : les alertes d'échec partent là). Le jeton admin est créé au premier passage.`;
+TELEGRAM_JETON et TELEGRAM_CHAT (obligatoires : les alertes d'échec partent là). Le jeton admin est créé au premier passage.
+reglages.json est rendu lisible par vous seul (droits 600), comme le jeton admin.`;
 lireArguments(AIDE);
 
 const racineProjet = fileURLToPath(new URL('..', import.meta.url));
@@ -27,7 +28,9 @@ const lireJson = (chemin, defaut) => (existsSync(chemin) ? JSON.parse(readFileSy
 mkdirSync(dossierConfig, { recursive: true, mode: 0o700 });
 const fichierJeton = join(dossierConfig, 'jeton-admin');
 if (!existsSync(fichierJeton)) writeFileSync(fichierJeton, randomBytes(32).toString('base64url'), { mode: 0o600 });
-const reglages = lireJson(join(dossierConfig, 'reglages.json'), {});
+const fichierReglages = join(dossierConfig, 'reglages.json');
+if (existsSync(fichierReglages)) chmodSync(fichierReglages, 0o600);
+const reglages = lireJson(fichierReglages, {});
 const secrets = {
   JETON_ADMIN: readFileSync(fichierJeton, 'utf8').trim(),
   META_JETON: reglages.META_JETON,
@@ -35,12 +38,14 @@ const secrets = {
   TELEGRAM_CHAT: reglages.TELEGRAM_CHAT,
 };
 const manquants = Object.keys(secrets).filter((cle) => !secrets[cle]);
-if (manquants.length) arreter(`Réglages manquants dans ${join(dossierConfig, 'reglages.json')} : ${manquants.join(', ')} (LISEZ-MOI, étape 2).`);
+if (manquants.length) arreter(`Réglages manquants dans ${join(dossierConfig, 'reglages.json')} : ${manquants.join(', ')} (README, étape 2).`);
 const comptes = lireJson(join(dossierConfig, 'comptes.json'), []);
-if (!comptes.length) arreter(`Aucun compte dans ${join(dossierConfig, 'comptes.json')} (LISEZ-MOI, étape 2).`);
+if (!comptes.length) arreter(`Aucun compte dans ${join(dossierConfig, 'comptes.json')} (README, étape 2).`);
 
+const configLocale = 'wrangler.local.toml';
 const wrangler = (args, options = {}) =>
   execFileSync('npx', ['--yes', 'wrangler@4', ...args], { stdio: 'inherit', cwd: racineProjet, ...options, env: { ...process.env, XDG_CONFIG_HOME: configWrangler } });
+const wranglerLocal = (args) => wrangler([...args, '--config', configLocale]);
 wrangler(['whoami'], { stdio: 'ignore' });
 const jetonCloudflare = readFileSync(join(configWrangler, '.wrangler/config/default.toml'), 'utf8').match(/^oauth_token = "([^"]+)"/m)?.[1]
   ?? arreter('Wrangler non connecté : XDG_CONFIG_HOME=~/.config/publication-reseaux-wrangler npx wrangler@4 login');
@@ -61,17 +66,16 @@ if (!buckets.some((b) => b.name === bucket)) await api(`${racine}/r2/buckets`, {
 const { subdomain } = await api(`${racine}/workers/subdomain`).catch(() => arreter('Aucun sous-domaine workers.dev sur ce compte : ouvrez Workers et Pages une fois dans le tableau de bord Cloudflare pour le créer.'));
 const adresse = `https://${nom}.${subdomain}.workers.dev`;
 
-const fichierToml = join(racineProjet, 'wrangler.toml');
-writeFileSync(fichierToml, readFileSync(fichierToml, 'utf8')
+writeFileSync(join(racineProjet, configLocale), readFileSync(join(racineProjet, 'wrangler.toml'), 'utf8')
   .replace(/^database_id = ".*"$/m, `database_id = "${d1.uuid}"`)
   .replace(/^ADRESSE_PUBLIQUE = ".*"$/m, `ADRESSE_PUBLIQUE = "${adresse}"`));
 
-wrangler(['d1', 'execute', nom, '--remote', '--file=schema.sql']);
-wrangler(['deploy']);
+wranglerLocal(['d1', 'execute', nom, '--remote', '--file=schema.sql']);
+wranglerLocal(['deploy']);
 const fichierSecrets = join(dossierConfig, 'envoi.secrets.json');
 writeFileSync(fichierSecrets, JSON.stringify(secrets), { mode: 0o600 });
 try {
-  wrangler(['secret', 'bulk', fichierSecrets]);
+  wranglerLocal(['secret', 'bulk', fichierSecrets]);
 } finally {
   rmSync(fichierSecrets, { force: true });
 }

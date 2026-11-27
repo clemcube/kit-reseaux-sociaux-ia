@@ -115,6 +115,8 @@ export const ligne = (env, id) => env.DB.base.prepare('SELECT * FROM posts WHERE
 
 const json = (donnees, statut = 200) => new Response(JSON.stringify(donnees), { status: statut, headers: { 'Content-Type': 'application/json' } });
 const erreurGraph = (message, code = 2) => json({ error: { message, type: 'OAuthException', code, fbtrace_id: 'trace' } }, 400);
+const erreurSimulee = ({ code, is_transient: transitoire, statut = 400 }) =>
+  json({ error: { message: 'Erreur simulée', type: 'OAuthException', code, ...(transitoire === undefined ? {} : { is_transient: transitoire }), fbtrace_id: 'trace' } }, statut);
 const delaiDepasse = () => new DOMException('The operation was aborted due to timeout', 'TimeoutError');
 
 export const fauxReseau = (env) => {
@@ -130,6 +132,7 @@ export const fauxReseau = (env) => {
     sequenceVideo: [VIDEO_ENVOYEE],
     pannes: {},
     delaisDepasses: {},
+    erreursSimulees: [],
     avant: {},
     quota: { quota_usage: 0, total: 50 },
     insights: {},
@@ -239,9 +242,17 @@ export const fauxReseau = (env) => {
     const params = Object.fromEntries(methode === 'GET' ? url.searchParams : new URLSearchParams(options.body ?? ''));
     const chemin = url.pathname.replace(/^\/(video-upload\/)?v27\.0\//, '');
     reseau.appels.push({ hote: url.hostname, methode, chemin, params, entetes: Object.fromEntries(entetes) });
+    const etape = params.upload_phase === 'finish' ? 'finish' : chemin.split('/').pop();
+    const simulee = (apresEffet) => {
+      const rang = reseau.erreursSimulees.findIndex((e) => e.etape === etape && Boolean(e.apresEffet) === apresEffet);
+      return rang < 0 ? null : reseau.erreursSimulees.splice(rang, 1)[0];
+    };
+    const avantEffet = simulee(false);
+    if (avantEffet) return erreurSimulee(avantEffet);
     const reponse = await repondre(methode, chemin, params, entetes, url);
-    const etape = chemin.split('/').pop();
-    if (reponse.ok && decompter(reseau.delaisDepasses, params.upload_phase === 'finish' ? 'finish' : etape)) throw delaiDepasse();
+    const apresEffet = reponse.ok && simulee(true);
+    if (apresEffet) return erreurSimulee(apresEffet);
+    if (reponse.ok && decompter(reseau.delaisDepasses, etape)) throw delaiDepasse();
     return reponse;
   };
   return reseau;

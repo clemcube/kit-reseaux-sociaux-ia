@@ -5,10 +5,12 @@ Usage : controle_reseau.py instagram|facebook|linkedin-perso|linkedin-page <marq
   <marque> : nom d'une fiche de marques/ (ma-marque pour marques/ma-marque.md) ou chemin d'un fichier .md
   Sans fichier : lit l'entrée standard.
 Code de sortie : 0 si rien n'est signalé, 1 sinon, 2 si l'appel ou la fiche de marque est incorrect.
+Les avertissements (longueur d'un post LinkedIn perso) s'affichent sans changer le code de sortie.
 
 Les mots interdits de la marque se lisent dans la section « ## Mots interdits » de sa fiche,
 une ligne par motif : `motif | raison`. Le motif est un texte ou une expression régulière,
-sans tenir compte des majuscules.
+sans tenir compte des majuscules. La section « ## Réglages du contrôle » accepte
+`longueur-linkedin-perso | 600-900` (fourchette de caractères, ou `aucune`).
 """
 import pathlib
 import re
@@ -32,7 +34,7 @@ INVISIBLES = "".join(chr(code) for code in (0x200B, 0x200C, 0x200D, 0x2060, 0xFE
 STYLE = [
     (f"[{chr(0x2014)}{chr(0x2013)}]", "tiret long : point, virgule, deux points ou parenthèse"),
     (f"[{INVISIBLES}]", "caractère invisible : le retirer (souvent laissé par un outil d'IA ou un copier-coller)"),
-    (r"\b(crucial|véritable|levier|au cœur de|incontournable)\b", "mot-valise : dire la chose concrète"),
+    (r"\b(crucia(l|le|les|ux)|véritables?|leviers?|au cœur d(e|u|es)|incontournables?)\b", "mot-valise : dire la chose concrète"),
     (r"ce n.est pas seulement|n.est pas qu.une?\b", "tournure « pas seulement X, c'est Y » : dire la chose directement"),
     (r"dans un monde où|à l.heure où|aujourd.hui plus que jamais|\bplongeons\b", "ouverture mise en scène : entrer par le fait"),
     (r"libére[rz] (le|votre) potentiel|passe[rz] au niveau supérieur|fai(re|t) toute la différence", "promesse creuse : donner le résultat concret"),
@@ -44,15 +46,16 @@ class ErreurMarque(Exception):
     pass
 
 
-def lire_mots_interdits(chemin):
+def lignes_de_section(chemin, titre, entete):
+    """Rend (numéro, gauche, droite) pour chaque ligne `gauche | droite` de la section « ## titre »."""
     chemin = pathlib.Path(chemin)
     texte = chemin.read_text(encoding="utf-8")
     texte = re.sub(r"<!--.*?-->", lambda trouve: "\n" * trouve.group(0).count("\n"), texte, flags=re.S)
-    regles = []
+    lignes = []
     dans_section = False
     for numero, ligne in enumerate(texte.splitlines(), 1):
         if ligne.startswith("## "):
-            dans_section = ligne[3:].strip().lower() == "mots interdits"
+            dans_section = ligne[3:].strip().lower() == titre
             continue
         if not dans_section:
             continue
@@ -60,15 +63,35 @@ def lire_mots_interdits(chemin):
         if not ligne or re.fullmatch(r"[\s|:-]+", ligne):
             continue
         if " | " not in ligne:
-            raise ErreurMarque(f"{chemin}, ligne {numero} : écrire `motif | raison`, avec des espaces autour de la barre.")
-        motif, raison = (morceau.strip() for morceau in ligne.rsplit(" | ", 1))
-        if motif.lower() == "motif":
-            continue
+            raise ErreurMarque(f"{chemin}, ligne {numero} : écrire `{entete}`, avec des espaces autour de la barre.")
+        gauche, droite = (morceau.strip() for morceau in ligne.rsplit(" | ", 1))
+        if f"{gauche} | {droite}".lower() != entete:
+            lignes.append((numero, gauche, droite))
+    return lignes
+
+
+def lire_mots_interdits(chemin):
+    regles = []
+    for numero, motif, raison in lignes_de_section(chemin, "mots interdits", "motif | raison"):
         try:
             regles.append((re.compile(motif, re.IGNORECASE), raison))
         except re.error as erreur:
             raise ErreurMarque(f"{chemin}, ligne {numero} : motif « {motif} » illisible ({erreur}).")
     return regles
+
+
+def lire_reglages(chemin):
+    reglages = {}
+    for numero, nom, valeur in lignes_de_section(chemin, "réglages du contrôle", "réglage | valeur"):
+        if nom != "longueur-linkedin-perso":
+            raise ErreurMarque(f"{chemin}, ligne {numero} : réglage « {nom} » inconnu (seul réglage possible : longueur-linkedin-perso).")
+        if valeur.lower() == "aucune":
+            continue
+        fourchette = re.fullmatch(r"(\d+)\s*-\s*(\d+)", valeur)
+        if not fourchette or int(fourchette.group(1)) > int(fourchette.group(2)):
+            raise ErreurMarque(f"{chemin}, ligne {numero} : écrire `longueur-linkedin-perso | 600-900` (minimum-maximum) ou `aucune`.")
+        reglages[nom] = (int(fourchette.group(1)), int(fourchette.group(2)))
+    return reglages
 
 
 def regles_reseau(texte, reseau):
@@ -94,12 +117,18 @@ def regles_reseau(texte, reseau):
         constats.append((0, f"{len(corps)} caractères", "légende Instagram : 2 200 caractères au plus"))
     if reseau == "linkedin-page" and len(corps) > 3000:
         constats.append((0, f"{len(corps)} caractères", "LinkedIn : 3 000 caractères au plus"))
-    if reseau == "linkedin-perso" and not 600 <= len(corps) <= 900:
-        constats.append((0, f"{len(corps)} caractères", "post perso : 600 à 900 caractères, une seule idée"))
     if reseau.startswith("linkedin"):
         for trouve in APPAT.finditer(corps):
             constats.append((0, trouve.group(0), "appât à commentaires : LinkedIn le pénalise, finir sur une vraie question"))
     return constats
+
+
+def avertissements(texte, reseau, reglages):
+    fourchette = reglages.get("longueur-linkedin-perso")
+    longueur = len(texte.strip())
+    if reseau != "linkedin-perso" or fourchette is None or fourchette[0] <= longueur <= fourchette[1]:
+        return []
+    return [(0, f"{longueur} caractères", f"la fiche marque vise {fourchette[0]} à {fourchette[1]} caractères (réglage de lisibilité, pas une règle de LinkedIn)")]
 
 
 def regles_par_ligne(texte, regles):
@@ -136,6 +165,7 @@ def main(arguments):
         return 2
     try:
         regles_marque = lire_mots_interdits(fiche)
+        reglages = lire_reglages(fiche)
     except ErreurMarque as erreur:
         print(erreur, file=sys.stderr)
         return 2
@@ -149,7 +179,10 @@ def main(arguments):
     for numero, extrait, raison in constats:
         lieu = f"ligne {numero}" if numero else "post"
         print(f"{lieu} : « {extrait} » : {raison}")
-    print(f"{len(constats)} signalement(s), {reseau}, {fiche.stem}")
+    alertes = avertissements(texte, reseau, reglages)
+    for _, extrait, raison in alertes:
+        print(f"avertissement : « {extrait} » : {raison}")
+    print(f"{len(constats)} signalement(s), {len(alertes)} avertissement(s), {reseau}, {fiche.stem}")
     return 1 if constats else 0
 
 

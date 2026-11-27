@@ -1,0 +1,34 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  controleur-du-skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Tests du contrôleur
+        run: python skill-reseaux-sociaux/reseaux-sociaux/scripts/test_controle_reseau.py -v
+
+  service-de-publication:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: publication-reseaux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+      - name: Version de Node (22.13 ou plus)
+        run: node -e "const [a, b] = process.versions.node.split('.').map(Number); if (a < 22 || (a === 22 && b < 13)) { console.error('Node ' + process.versions.node + ' : 22.13 ou plus requis'); process.exit(1); }"
+      - name: Tests du service
+        run: npm test

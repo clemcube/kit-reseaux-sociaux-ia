@@ -19,7 +19,7 @@ Avant d'écrire, deux questions : qui va commenter, avec quel avis ? Qui hors du
 | | Instagram | Facebook | LinkedIn perso (fondateur) | LinkedIn page |
 |---|---|---|---|---|
 | Format d'abord | reel ; carrousel pour une liste ou une méthode | le même média, légende propre | texte seul ou document PDF | document PDF, multi-images, texte |
-| Légende | la phrase utile tient dans ~125 caractères (avant le « ... plus ») | courte, une idée | 600 à 900 caractères | 3 000 au plus |
+| Légende | la phrase utile tient avant la coupure « ... plus » | courte, une idée | une idée par post ; longueur réglée dans la fiche marque | 3 000 au plus |
 | Accroche | la scène dès la première seconde, son coupé | la même scène, en clair | les 200 premiers caractères répondent seuls à une question qu'on poserait à une IA | le bénéfice client en première ligne |
 | Demande | « Commentez MOT » contre une ressource gratuite et concrète ; sinon une vraie question en commentaire | « Écrivez MOT en message » (Facebook déclasse les demandes de commentaire) | une vraie question à coût nul | l'action vers la bonne page |
 | Lien cliquable | en bio (vérifier que la bio pointe vers la bonne page avant parution) ; un domaine écrit en toutes lettres reste possible | en message ou en commentaire | en premier commentaire | dans le post |
@@ -28,7 +28,7 @@ Avant d'écrire, deux questions : qui va commenter, avec quel avis ? Qui hors du
 
 Réécrire chaque version : même noyau, autre accroche, autre longueur. Le contrôleur ne voit pas la recopie ; la relecture la voit.
 
-Les 600 à 900 caractères du LinkedIn perso sont une règle de lisibilité (une idée par post), pas une loi de l'algorithme : un post plus long se justifie par écrit dans la fiche.
+La longueur d'un post LinkedIn perso est une préférence de lisibilité, pas une règle de LinkedIn : la fiche marque la règle (section « Réglages du contrôle », 600 à 900 caractères dans le modèle), et le contrôleur avertit sans bloquer quand un post en sort.
 
 ## Légende et demande (Instagram, Facebook)
 
@@ -38,11 +38,11 @@ Ces règles valent pour tout post Instagram et Facebook, pas seulement les reels
 - **Première ligne** : « Avec le son. » quand le son porte l'histoire, puis la scène.
 - **Une astuce vraie et utile tout de suite** : c'est la raison d'enregistrer le post.
 - **Des mots que la recherche lit** : le métier, le problème, la ville si elle compte (« planning de salle », « réservations restaurant »). Instagram cherche dans les légendes ; les hashtags ne portent plus la portée.
-- **Une seule demande, avec une raison d'agir.** Un mot-clé ne fait réagir que s'il rapporte une ressource gratuite et concrète envoyée en message : une liste, un modèle, une fiche à imprimer. Ordre de grandeur relevé en novembre 2026 sur deux comptes francophones qui pratiquent le mot-clé : quelques centaines de commentaires par post avec une ressource, quelques dizaines avec « commentez pour qu'on en discute » [relevé non publié, à prendre comme ordre de grandeur].
+- **Une seule demande, avec une raison d'agir.** Si le post demande un mot-clé, il donne une vraie raison de l'écrire : une ressource gratuite et concrète envoyée en message (une liste, un modèle, une fiche à imprimer). Le bilan dira, sur votre compte, si la demande fait réagir ; un essai à la fois (`bilan.md`).
 - **Instagram** : « Commentez MOT ». L'humain répond sous chaque commentaire « envoyé en message », puis envoie la ressource. Un message à quelqu'un qui ne suit pas le compte arrive dans ses « demandes de message » : le dire dans la réponse, sinon il ne le voit pas.
 - **Facebook** : « Écrivez MOT en message », car Facebook déclasse les publications qui réclament explicitement des commentaires, des j'aime ou des partages (règle « engagement bait » des règles de distribution de Meta, transparency.meta.com ; vue par un résultat de recherche le 27/11/2026).
-- **Sans ressource à donner** : une vraie question en commentaire (« Dites votre type de cuisine en commentaire : je vous réponds avec l'erreur de planning la plus fréquente chez vous »).
-- **Réponse automatique de Meta** : la tester avant la publication avec un autre compte. Constaté en novembre 2026 : elle part après une quinzaine de minutes et respecte les majuscules du mot.
+- **Sans ressource à donner** : sur Instagram, une vraie question en commentaire ; sur Facebook, la même question avec réponse en message (« Dites votre type de cuisine en commentaire : je vous réponds avec l'erreur de planning la plus fréquente chez vous »).
+- **Réponse automatique de Meta** : la tester avant la publication avec un autre compte (délai d'envoi, mot écrit en majuscules ou en minuscules).
 - **Mentions IA** en fin de légende ; trois hashtags au plus.
 
 ## Communauté
